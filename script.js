@@ -15,11 +15,13 @@ const price=p=>`<div>${p.off?`<del>${money(p.price)}</del> <b class="off">-${+p.
 let D,cart=get('odz_cart',{}),cat='',q='';
 
 // 2) المتجر
-function card(p){return `<article class="card">${pic(p)}<h3>${e(p.name)}</h3>${price(p)}<a class="btn alt" href="product.html?id=${p.id}">التفاصيل</a> <button data-add="${p.id}">أضف إلى السلة</button></article>`}
+function card(p){const u=`product.html?id=${p.id}`;return `<article class="card"><a class="shot" href="${u}">${pic(p)}${p.off?`<span class="badge">-${+p.off}%</span>`:''}</a><small>${e(p.cat)}</small><h3><a href="${u}">${e(p.name)}</a></h3><div class="pr"><b class="price">${money(final(p))}</b>${p.off?`<del>${money(p.price)}</del>`:''}</div><div class="acts"><button data-add="${p.id}">أضف إلى السلة</button><a class="more" href="${u}">التفاصيل</a></div></article>`}
 function grid(){$('#grid').innerHTML=D.products.filter(p=>(!cat||p.cat===cat)&&p.name.toLowerCase().includes(q)).map(card).join('')||'<p>لا توجد منتجات مطابقة.</p>'}
 function home(){
- $('#app').innerHTML=`<section class="hero" id="hero"></section><nav class="cats">${['',...D.cats].map(c=>`<button class="alt" data-cat="${e(c)}">${e(c||'الكل')}</button>`).join('')}</nav><div class="grid" id="grid"></div>`;
- let i=0;const slide=()=>{const b=D.banners[i++%D.banners.length];if(!b)return;const h=$('#hero');h.innerHTML=`<h1>${e(b.t)}</h1><p>${e(b.s)}</p>`;h.style.backgroundImage=b.img?`url("${b.img}")`:'';h.style.animation='none';h.offsetWidth;h.style.animation=''};
+ $('#app').innerHTML=`<section class="hero" id="hero"></section><nav class="cats">${['',...D.cats].map(c=>`<button class="${c?'':'on'}" data-cat="${e(c)}">${e(c||'الكل')}</button>`).join('')}</nav><div class="grid" id="grid"></div>`;
+ let i=0;const slide=()=>{const h=$('#hero');if(!D.banners.length)return h.remove();const b=D.banners[i%D.banners.length],p=D.products[i++%D.products.length],own=b.img&&!b.img.startsWith('data:image/svg');
+ h.className='hero'+(own?' own':'');h.style.backgroundImage=own?`linear-gradient(to left,#000b,#0002),url("${b.img}")`:'';
+ h.innerHTML=`<div class="copy"><h1>${e(b.t)}</h1><p>${e(b.s)}</p><a class="btn" href="#grid">تسوّق الآن</a></div>`+(!own&&p?`<a class="feat" href="product.html?id=${p.id}">${pic(p)}<b>${money(final(p))}</b></a>`:'')};
  slide();setInterval(slide,5000);grid()}
 function product(){const p=D.products.find(x=>x.id==new URLSearchParams(location.search).get('id'));
  $('#app').innerHTML=p?`<div class="two box">${pic(p)}<div><h1>${e(p.name)}</h1><p>${e(p.cat)}</p>${price(p)}<p>${e(p.desc)}</p><button data-add="${p.id}">أضف إلى السلة</button> <a href="index.html">العودة للمتجر</a></div></div>`:'<p>المنتج غير موجود. <a href="index.html">العودة للمتجر</a></p>'}
@@ -79,7 +81,7 @@ document.addEventListener('click',v=>{const b=v.target.closest('button');if(!b)r
  if(d.add){setQty(d.add,(cart[d.add]||0)+1);b.textContent='أُضيف ✓'}
  if(d.q){const[id,s]=d.q.split(',');setQty(id,cart[id]+ +s)}
  if(d.del)setQty(d.del,0);
- if('cat'in d){cat=d.cat;grid()}
+ if('cat'in d){cat=d.cat;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));grid()}
  if(d.edit){const p=D.products.find(x=>x.id==d.edit),f=$('#pf');for(const k of ['id','name','cat','price','off','desc','img'])f.elements[k].value=p[k];f.scrollIntoView()}
  if(d.rm&&confirm('حذف المنتج؟')){D.products=D.products.filter(p=>p.id!=d.rm);save()}
  if(d.rmb){D.banners.splice(d.rmb,1);save()}});
